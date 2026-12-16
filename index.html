@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ky">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>PETVERSE — Virtual Pet World</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js & Tone.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Өзүнчө CSS файлын туташтыруу -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- 3D WebGL Canvas -->
+    <div id="canvas-container"></div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container"></div>
+
+    <!-- UI Overlay Layer -->
+    <div id="ui-layer" class="flex flex-col justify-between p-3 sm:p-5">
+
+        <!-- 1. WELCOME SCREEN -->
+        <div id="screen-welcome" class="pointer-auto fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-b from-[#070510]/60 via-[#0d0824]/70 to-[#070510]/90 backdrop-blur-[3px] p-4">
+            <div class="text-center max-w-xl w-full animate-float">
+                <div class="inline-block px-4 py-1 rounded-full glass-panel text-cyan-300 text-xs sm:text-sm font-cyber tracking-widest mb-3 border border-cyan-400/40">
+                    NEXT-GEN 3D VIRTUAL COMPANION
+                </div>
+                <h1 class="font-cyber text-5xl sm:text-7xl font-black tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-cyan-300 to-pink-400 glow-text-purple mb-2">
+                    PETVERSE
+                </h1>
+                <p class="text-lg sm:text-xl text-purple-200 font-semibold tracking-widest mb-8">
+                    VIRTUAL PET WORLD
+                </p>
+
+                <div class="flex flex-col sm:flex-row gap-4 justify-center items-center w-full max-w-md mx-auto">
+                    <button onclick="Game.startFromWelcome()" class="btn-cyber w-full sm:w-auto flex-1 py-4 px-8 rounded-2xl font-cyber font-bold text-lg tracking-wider text-white flex items-center justify-center gap-3 cursor-pointer">
+                        <i class="fa-solid fa-play"></i> START GAME
+                    </button>
+                </div>
+
+                <div class="flex gap-4 justify-center mt-5">
+                    <button onclick="UI.toggleSound()" class="glass-panel px-5 py-2.5 rounded-xl text-cyan-300 hover:text-white hover:border-cyan-400 transition flex items-center gap-2 cursor-pointer">
+                        <i id="welcome-sound-icon" class="fa-solid fa-volume-high"></i>
+                        <span id="welcome-sound-text" class="font-semibold">Sound: ON</span>
+                    </button>
+                    <button onclick="UI.openModal('settings')" class="glass-panel px-5 py-2.5 rounded-xl text-purple-300 hover:text-white hover:border-purple-400 transition flex items-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-gear"></i>
+                        <span class="font-semibold">Settings</span>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="absolute bottom-4 text-xs text-gray-400 font-cyber tracking-widest">
+                DRAG TO ROTATE 3D WORLD • INTERACTIVE PET ENGINE
+            </div>
+        </div>
+
+        <!-- 2. PET SELECTION SCREEN -->
+        <div id="screen-select" class="pointer-auto hidden fixed inset-0 z-40 flex flex-col justify-between p-4 sm:p-6 bg-gradient-to-t from-[#070510] via-transparent to-[#070510]/80">
+            <div class="text-center mt-2">
+                <h2 class="font-cyber text-2xl sm:text-4xl font-bold text-cyan-300 glow-text-blue">ЖАНЫБАРЫҢЫЗДЫ ТАНДАҢЫЗ</h2>
+                <p class="text-sm sm:text-base text-purple-200 mt-1">3D моделди айлантып көрүңүз жана өз досуңузду тандаңыз</p>
+            </div>
+
+            <!-- Selected Pet Preview Info Card (Bottom) -->
+            <div class="max-w-4xl w-full mx-auto glass-panel rounded-3xl p-4 sm:p-6 border border-purple-500/40">
+                <!-- 5 Pet Tabs -->
+                <div class="grid grid-cols-5 gap-2 mb-4" id="pet-select-tabs">
+                    <!-- Populated by JS -->
+                </div>
+
+                <div class="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-white/10 pt-4">
+                    <div class="text-center sm:text-left">
+                        <div class="flex items-center justify-center sm:justify-start gap-3">
+                            <h3 id="sel-pet-name" class="font-cyber text-2xl sm:text-3xl font-bold text-white">LUNA</h3>
+                            <span id="sel-pet-element" class="px-3 py-0.5 rounded-full text-xs font-bold bg-purple-600/50 border border-purple-400 text-purple-200">MAGIC DRAGON</span>
+                        </div>
+                        <p id="sel-pet-desc" class="text-gray-300 text-sm sm:text-base mt-1 max-w-lg">
+                            Сыйкырдуу кызгылт көк ажыдаар. Жылдыз чаңын чачып, асманда учканды жакшы көрөт.
+                        </p>
+                    </div>
+                    <button onclick="Game.confirmPetSelection()" class="btn-cyber w-full sm:w-auto px-8 py-3.5 rounded-2xl font-cyber font-bold text-base sm:text-lg text-white whitespace-nowrap cursor-pointer">
+                        ТАНДОО ЖАНА БАШТОО <i class="fa-solid fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. MAIN GAME HUD (TOP BAR) -->
+        <div id="hud-top" class="hidden w-full flex flex-wrap items-center justify-between gap-2">
+            <!-- Left: Pet Profile & Level/XP -->
+            <div class="pointer-auto glass-panel rounded-2xl px-3.5 py-2 flex items-center gap-3">
+                <div id="hud-pet-avatar" class="w-11 h-11 rounded-xl bg-gradient-to-br from-purple-600 to-cyan-500 flex items-center justify-center text-2xl shadow-lg border border-white/30">
+                    🐉
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span id="hud-pet-name" class="font-cyber font-bold text-base sm:text-lg text-white">LUNA</span>
+                        <span id="hud-evo-badge" class="text-[10px] font-cyber px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 border border-cyan-400/40">STAGE 1</span>
+                    </div>
+                    <div class="flex items-center gap-2 mt-0.5">
+                        <span class="text-xs font-cyber text-purple-300 font-bold">LVL <span id="hud-level">1</span></span>
+                        <div class="w-24 sm:w-32 h-2 bg-gray-900 rounded-full overflow-hidden border border-purple-500/30">
+                            <div id="hud-xp-bar" class="h-full bg-gradient-to-r from-purple-500 to-cyan-400 stat-bar-fill" style="width: 0%"></div>
+                        </div>
+                        <span class="text-[10px] text-gray-400"><span id="hud-xp">0</span>/<span id="hud-xp-max">100</span></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Center: 5 Pet Status Bars -->
+            <div class="pointer-auto glass-panel rounded-2xl px-3 py-2 flex items-center gap-2 sm:gap-4 overflow-x-auto max-w-full order-3 lg:order-2 w-full lg:w-auto justify-around">
+                <!-- Hunger -->
+                <div class="flex flex-col items-center min-w-[54px]">
+                    <div class="flex items-center gap-1 text-xs font-bold text-orange-300">
+                        <i class="fa-solid fa-drumstick-bite"></i> <span id="stat-hunger-val">80</span>%
+                    </div>
+                    <div class="w-12 sm:w-16 h-1.5 bg-gray-900 rounded-full mt-1 overflow-hidden">
+                        <div id="stat-hunger-bar" class="h-full bg-orange-400 stat-bar-fill" style="width: 80%"></div>
+                    </div>
+                    <span class="text-[10px] text-gray-400 mt-0.5">Ачкалык</span>
+                </div>
+                <!-- Energy -->
+                <div class="flex flex-col items-center min-w-[54px]">
+                    <div class="flex items-center gap-1 text-xs font-bold text-yellow-300">
+                        <i class="fa-solid fa-bolt"></i> <span id="stat-energy-val">80</span>%
+                    </div>
+                    <div class="w-12 sm:w-16 h-1.5 bg-gray-900 rounded-full mt-1 overflow-hidden">
+                        <div id="stat-energy-bar" class="h-full bg-yellow-400 stat-bar-fill" style="width: 80%"></div>
+                    </div>
+                    <span class="text-[10px] text-gray-400 mt-0.5">Энергия</span>
+                </div>
+                <!-- Happiness -->
+                <div class="flex flex-col items-center min-w-[54px]">
+                    <div class="flex items-center gap-1 text-xs font-bold text-pink-400">
+                        <i class="fa-solid fa-heart"></i> <span id="stat-happiness-val">80</span>%
+                    </div>
+                    <div class="w-12 sm:w-16 h-1.5 bg-gray-900 rounded-full mt-1 overflow-hidden">
+                        <div id="stat-happiness-bar" class="h-full bg-pink-500 stat-bar-fill" style="width: 80%"></div>
+                    </div>
+                    <span class="text-[10px] text-gray-400 mt-0.5">Бакыт</span>
+                </div>
+                <!-- Cleanliness -->
+                <div class="flex flex-col items-center min-w-[54px]">
+                    <div class="flex items-center gap-1 text-xs font-bold text-cyan-300">
+                        <i class="fa-solid fa-soap"></i> <span id="stat-clean-val">80</span>%
+                    </div>
+                    <div class="w-12 sm:w-16 h-1.5 bg-gray-900 rounded-full mt-1 overflow-hidden">
+                        <div id="stat-clean-bar" class="h-full bg-cyan-400 stat-bar-fill" style="width: 80%"></div>
+                    </div>
+                    <span class="text-[10px] text-gray-400 mt-0.5">Тазалык</span>
+                </div>
+                <!-- Health -->
+                <div class="flex flex-col items-center min-w-[54px]">
+                    <div class="flex items-center gap-1 text-xs font-bold text-emerald-400">
+                        <i class="fa-solid fa-shield-heart"></i> <span id="stat-health-val">100</span>%
+                    </div>
+                    <div class="w-12 sm:w-16 h-1.5 bg-gray-900 rounded-full mt-1 overflow-hidden">
+                        <div id="stat-health-bar" class="h-full bg-emerald-400 stat-bar-fill" style="width: 100%"></div>
+                    </div>
+                    <span class="text-[10px] text-gray-400 mt-0.5">Ден соолук</span>
+                </div>
+            </div>
+
+            <!-- Right: Coins & Sound -->
+            <div class="pointer-auto flex items-center gap-2 order-2 lg:order-3">
+                <div class="glass-panel rounded-2xl px-3.5 py-2 flex items-center gap-2 border border-yellow-500/40">
+                    <i class="fa-solid fa-coins text-yellow-400 text-lg animate-pulse"></i>
+                    <span id="hud-coins" class="font-cyber font-bold text-base sm:text-lg text-yellow-300">250</span>
+                </div>
+                <button onclick="UI.toggleSound()" class="glass-panel w-11 h-11 rounded-2xl flex items-center justify-center text-cyan-300 hover:text-white cursor-pointer">
+                    <i id="hud-sound-icon" class="fa-solid fa-volume-high"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- 4. MAIN GAME HUD (BOTTOM CONTROLS) -->
+        <div id="hud-bottom" class="hidden w-full flex flex-col items-center gap-3">
+            
+            <!-- Pet Care Action Buttons -->
+            <div class="pointer-auto glass-panel rounded-2xl p-2 flex items-center gap-1.5 sm:gap-3 overflow-x-auto max-w-full">
+                <button onclick="PetActions.feed()" class="btn-care px-3 sm:px-4 py-2 rounded-xl flex flex-col items-center min-w-[60px] cursor-pointer">
+                    <i class="fa-solid fa-utensils text-orange-400 text-base sm:text-lg"></i>
+                    <span class="text-[11px] font-bold mt-1">Feed</span>
+                </button>
+                <button onclick="PetActions.play()" class="btn-care px-3 sm:px-4 py-2 rounded-xl flex flex-col items-center min-w-[60px] cursor-pointer">
+                    <i class="fa-solid fa-futbol text-pink-400 text-base sm:text-lg"></i>
+                    <span class="text-[11px] font-bold mt-1">Play</span>
+                </button>
+                <button onclick="PetActions.sleep()" class="btn-care px-3 sm:px-4 py-2 rounded-xl flex flex-col items-center min-w-[60px] cursor-pointer">
+                    <i class="fa-solid fa-moon text-indigo-400 text-base sm:text-lg"></i>
+                    <span class="text-[11px] font-bold mt-1">Sleep</span>
+                </button>
+                <button onclick="PetActions.bath()" class="btn-care px-3 sm:px-4 py-2 rounded-xl flex flex-col items-center min-w-[60px] cursor-pointer">
+                    <i class="fa-solid fa-shower text-cyan-400 text-base sm:text-lg"></i>
+                    <span class="text-[11px] font-bold mt-1">Bath</span>
+                </button>
+                <button onclick="PetActions.clean()" class="btn-care px-3 sm:px-4 py-2 rounded-xl flex flex-col items-center min-w-[60px] cursor-pointer">
+                    <i class="fa-solid fa-broom text-emerald-400 text-base sm:text-lg"></i>
+                    <span class="text-[11px] font-bold mt-1">Clean</span>
+                </button>
+                <button onclick="PetActions.pet()" class="btn-care px-3 sm:px-4 py-2 rounded-xl flex flex-col items-center min-w-[60px] cursor-pointer">
+                    <i class="fa-solid fa-hand-holding-heart text-red-400 text-base sm:text-lg"></i>
+                    <span class="text-[11px] font-bold mt-1">Pet</span>
+                </button>
+                <button onclick="PetActions.dance()" class="btn-care px-3 sm:px-4 py-2 rounded-xl flex flex-col items-center min-w-[60px] cursor-pointer">
+                    <i class="fa-solid fa-music text-purple-400 text-base sm:text-lg"></i>
+                    <span class="text-[11px] font-bold mt-1">Dance</span>
+                </button>
+            </div>
+
+            <!-- Main Navigation Menu -->
+            <div class="pointer-auto glass-panel rounded-2xl px-2 py-1.5 flex items-center gap-1 sm:gap-2 overflow-x-auto max-w-full border-t border-cyan-400/30">
+                <button onclick="UI.closeAllModals()" class="px-3 py-2 rounded-xl hover:bg-white/10 text-cyan-300 font-cyber text-xs flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-house"></i> <span class="hidden sm:inline">Home</span>
+                </button>
+                <button onclick="UI.openModal('mypet')" class="px-3 py-2 rounded-xl hover:bg-white/10 text-purple-300 font-cyber text-xs flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-paw"></i> <span>My Pet</span>
+                </button>
+                <button onclick="UI.openModal('shop')" class="px-3 py-2 rounded-xl hover:bg-white/10 text-yellow-300 font-cyber text-xs flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-store"></i> <span>Shop</span>
+                </button>
+                <button onclick="UI.openModal('inventory')" class="px-3 py-2 rounded-xl hover:bg-white/10 text-emerald-300 font-cyber text-xs flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-box-open"></i> <span>Inventory</span>
+                </button>
+                <button onclick="UI.openModal('quests')" class="px-3 py-2 rounded-xl hover:bg-white/10 text-orange-300 font-cyber text-xs flex items-center gap-1.5 relative cursor-pointer">
+                    <i class="fa-solid fa-scroll"></i> <span>Quests</span>
+                    <span id="quest-badge" class="hidden w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
+                </button>
+                <button onclick="UI.openModal('minigames')" class="px-3 py-2 rounded-xl hover:bg-white/10 text-pink-400 font-cyber text-xs flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-gamepad"></i> <span>Mini Games</span>
+                </button>
+                <button onclick="UI.openModal('settings')" class="px-3 py-2 rounded-xl hover:bg-white/10 text-gray-300 font-cyber text-xs flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-sliders"></i> <span class="hidden sm:inline">Settings</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 5. MODALS CONTAINER -->
+        <div id="modal-backdrop" class="pointer-auto hidden fixed inset-0 z-30 bg-black/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+            
+            <!-- MODAL: MY PET & EVOLUTION -->
+            <div id="modal-mypet" class="hidden glass-panel w-full max-w-2xl rounded-3xl p-5 sm:p-6 max-h-[85vh] overflow-y-auto relative">
+                <button onclick="UI.closeAllModals()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/10 hover:bg-red-500/40 flex items-center justify-center text-white cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+                <h2 class="font-cyber text-2xl font-bold text-purple-300 glow-text-purple mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-dna"></i> MY PET & EVOLUTION
+                </h2>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
+                    <div class="glass-card p-4 rounded-2xl">
+                        <div class="text-xs text-cyan-400 font-cyber">ЖАНЫБАР МААЛЫМАТЫ</div>
+                        <div id="mp-name" class="text-2xl font-cyber font-bold text-white mt-1">LUNA</div>
+                        <div id="mp-type" class="text-sm text-purple-300">Сыйкырдуу ажыдаар</div>
+                        <div class="mt-3 space-y-1 text-sm text-gray-300">
+                            <div>Деңгээл: <span id="mp-level" class="text-white font-bold">1</span></div>
+                            <div>Эволюция баскычы: <span id="mp-stage" class="text-cyan-300 font-bold">1 / 4</span></div>
+                            <div>Кийилген буюмдар: <span id="mp-equipped" class="text-yellow-300">Жок</span></div>
+                        </div>
+                        <button onclick="Game.switchToPetSelect()" class="mt-4 w-full py-2 rounded-xl bg-purple-600/40 hover:bg-purple-600/70 border border-purple-400 text-xs font-cyber text-white cursor-pointer">
+                            <i class="fa-solid fa-repeat mr-1"></i> БАШКА ЖАНЫБАР ТАНДОО
+                        </button>
+                    </div>
+
+                    <div class="glass-card p-4 rounded-2xl">
+                        <div class="text-xs text-cyan-400 font-cyber mb-2">ЭВОЛЮЦИЯ ДАРАГЫ</div>
+                        <div class="space-y-2 text-xs">
+                            <div id="evo-step-1" class="p-2 rounded-lg border border-cyan-400 bg-cyan-950/40">
+                                <span class="font-bold text-cyan-300">1. Баштапкы көрүнүш (Lvl 1+)</span>
+                                <p class="text-gray-300">Кичинекей сүйкүмдүү шерик.</p>
+                            </div>
+                            <div id="evo-step-2" class="p-2 rounded-lg border border-white/10 opacity-60">
+                                <span class="font-bold text-purple-300">2. Өнүккөн көрүнүш (Lvl 3+)</span>
+                                <p class="text-gray-300">Чоңоёт жана энергия аурасы пайда болот.</p>
+                            </div>
+                            <div id="evo-step-3" class="p-2 rounded-lg border border-white/10 opacity-60">
+                                <span class="font-bold text-pink-300">3. Сыйкырдуу көрүнүш (Lvl 6+)</span>
+                                <p class="text-gray-300">Кристалл таажы жана канат күчү ачылат.</p>
+                            </div>
+                            <div id="evo-step-4" class="p-2 rounded-lg border border-white/10 opacity-60">
+                                <span class="font-bold text-yellow-300">4. Легендарлуу күч (Lvl 10+)</span>
+                                <p class="text-gray-300">Жогорку космостук форма жана алтын нур.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODAL: PET SHOP -->
+            <div id="modal-shop" class="hidden glass-panel w-full max-w-4xl rounded-3xl p-5 sm:p-6 max-h-[85vh] flex flex-col relative">
+                <button onclick="UI.closeAllModals()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/10 hover:bg-red-500/40 flex items-center justify-center text-white cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-4 pr-10">
+                    <h2 class="font-cyber text-2xl font-bold text-yellow-300 flex items-center gap-2">
+                        <i class="fa-solid fa-store"></i> CYBER PET SHOP
+                    </h2>
+                    <div class="px-3 py-1 rounded-xl bg-yellow-500/20 border border-yellow-400/40 text-yellow-300 font-cyber font-bold text-sm">
+                        <i class="fa-solid fa-coins mr-1"></i> <span id="shop-coins">250</span>
+                    </div>
+                </div>
+
+                <!-- Category Filter -->
+                <div class="flex gap-2 overflow-x-auto pb-2 mb-3" id="shop-categories">
+                    <button onclick="Shop.filter('all')" class="shop-cat-btn px-3 py-1.5 rounded-xl bg-purple-600 text-white text-xs font-bold cursor-pointer">Баары</button>
+                    <button onclick="Shop.filter('food')" class="shop-cat-btn px-3 py-1.5 rounded-xl bg-white/10 text-gray-300 text-xs font-bold cursor-pointer">Тамактар</button>
+                    <button onclick="Shop.filter('toy')" class="shop-cat-btn px-3 py-1.5 rounded-xl bg-white/10 text-gray-300 text-xs font-bold cursor-pointer">Оюнчуктар</button>
+                    <button onclick="Shop.filter('hat')" class="shop-cat-btn px-3 py-1.5 rounded-xl bg-white/10 text-gray-300 text-xs font-bold cursor-pointer">Баш кийимдер</button>
+                    <button onclick="Shop.filter('wings')" class="shop-cat-btn px-3 py-1.5 rounded-xl bg-white/10 text-gray-300 text-xs font-bold cursor-pointer">Канаттар</button>
+                    <button onclick="Shop.filter('glasses')" class="shop-cat-btn px-3 py-1.5 rounded-xl bg-white/10 text-gray-300 text-xs font-bold cursor-pointer">Көз айнектер</button>
+                    <button onclick="Shop.filter('accessory')" class="shop-cat-btn px-3 py-1.5 rounded-xl bg-white/10 text-gray-300 text-xs font-bold cursor-pointer">Шуру & Сыйкыр</button>
+                    <button onclick="Shop.filter('decor')" class="shop-cat-btn px-3 py-1.5 rounded-xl bg-white/10 text-gray-300 text-xs font-bold cursor-pointer">Үй кооздугу</button>
+                </div>
+
+                <!-- Shop Items Grid -->
+                <div id="shop-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 overflow-y-auto pr-1 flex-1">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <!-- MODAL: INVENTORY -->
+            <div id="modal-inventory" class="hidden glass-panel w-full max-w-3xl rounded-3xl p-5 sm:p-6 max-h-[85vh] flex flex-col relative">
+                <button onclick="UI.closeAllModals()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/10 hover:bg-red-500/40 flex items-center justify-center text-white cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+                <h2 class="font-cyber text-2xl font-bold text-emerald-300 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-box-open"></i> INVENTORY (БАШТЫК)
+                </h2>
+                <div id="inventory-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 overflow-y-auto pr-1 flex-1">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <!-- MODAL: DAILY QUESTS -->
+            <div id="modal-quests" class="hidden glass-panel w-full max-w-2xl rounded-3xl p-5 sm:p-6 max-h-[85vh] flex flex-col relative">
+                <button onclick="UI.closeAllModals()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/10 hover:bg-red-500/40 flex items-center justify-center text-white cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+                <div class="flex items-center justify-between mb-4 pr-10">
+                    <h2 class="font-cyber text-2xl font-bold text-orange-300 flex items-center gap-2">
+                        <i class="fa-solid fa-scroll"></i> DAILY QUESTS
+                    </h2>
+                    <button onclick="Game.claimDailyBonus()" id="btn-daily-bonus" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-yellow-500 to-orange-500 text-black font-cyber font-bold text-xs cursor-pointer">
+                        <i class="fa-solid fa-gift mr-1"></i> КҮНҮМДҮК СЫЙЛЫК
+                    </button>
+                </div>
+                <div id="quests-list" class="space-y-3 overflow-y-auto pr-1">
+                    <!-- Populated by JS -->
+                </div>
+            </div>
+
+            <!-- MODAL: MINI GAMES -->
+            <div id="modal-minigames" class="hidden glass-panel w-full max-w-2xl rounded-3xl p-5 sm:p-6 max-h-[88vh] flex flex-col relative">
+                <button onclick="MiniGames.exitGame(); UI.closeAllModals()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/10 hover:bg-red-500/40 flex items-center justify-center text-white z-20 cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+                <h2 class="font-cyber text-2xl font-bold text-pink-400 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-gamepad"></i> ARCADE MINI GAMES
+                </h2>
+
+                <!-- Mini Game Selection Menu -->
+                <div id="mg-menu" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="glass-card p-4 rounded-2xl flex flex-col justify-between text-center">
+                        <div>
+                            <div class="text-4xl mb-2">🪙</div>
+                            <h3 class="font-cyber font-bold text-yellow-300">Coin Catcher</h3>
+                            <p class="text-xs text-gray-300 mt-1">Асмандан түшкөн тыйындарды тосуп алыңыз!</p>
+                        </div>
+                        <button onclick="MiniGames.start('catcher')" class="btn-cyber mt-4 py-2 rounded-xl font-cyber text-xs font-bold cursor-pointer">ОЙНОО</button>
+                    </div>
+
+                    <div class="glass-card p-4 rounded-2xl flex flex-col justify-between text-center">
+                        <div>
+                            <div class="text-4xl mb-2">🔮</div>
+                            <h3 class="font-cyber font-bold text-cyan-300">Memory Game</h3>
+                            <p class="text-xs text-gray-300 mt-1">Окшош сыйкырдуу белгилерди эстеп табыңыз!</p>
+                        </div>
+                        <button onclick="MiniGames.start('memory')" class="btn-cyber mt-4 py-2 rounded-xl font-cyber text-xs font-bold cursor-pointer">ОЙНОО</button>
+                    </div>
+
+                    <div class="glass-card p-4 rounded-2xl flex flex-col justify-between text-center">
+                        <div>
+                            <div class="text-4xl mb-2">⚡</div>
+                            <h3 class="font-cyber font-bold text-pink-400">Quick Reaction</h3>
+                            <p class="text-xs text-gray-300 mt-1">Неон бутаны эң тез ылдамдыкта басыңыз!</p>
+                        </div>
+                        <button onclick="MiniGames.start('reaction')" class="btn-cyber mt-4 py-2 rounded-xl font-cyber text-xs font-bold cursor-pointer">ОЙНОО</button>
+                    </div>
+                </div>
+
+                <!-- Mini Game Play Arena -->
+                <div id="mg-arena" class="hidden flex-col items-center w-full">
+                    <div class="w-full flex justify-between items-center mb-2 px-2">
+                        <button onclick="MiniGames.exitGame()" class="text-xs text-cyan-300 hover:underline cursor-pointer">
+                            <i class="fa-solid fa-arrow-left"></i> Артка
+                        </button>
+                        <div class="font-cyber text-sm text-yellow-300">Упай: <span id="mg-score">0</span></div>
+                        <div class="font-cyber text-sm text-pink-400">Убакыт: <span id="mg-timer">20</span>с</div>
+                    </div>
+                    <div id="mg-board" class="w-full h-72 sm:h-80 bg-[#080614] rounded-2xl border border-purple-500/40 relative overflow-hidden flex items-center justify-center">
+                        <!-- Dynamic game content -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODAL: SETTINGS -->
+            <div id="modal-settings" class="hidden glass-panel w-full max-w-md rounded-3xl p-6 relative">
+                <button onclick="UI.closeAllModals()" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/10 hover:bg-red-500/40 flex items-center justify-center text-white cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+                <h2 class="font-cyber text-2xl font-bold text-cyan-300 mb-5 flex items-center gap-2">
+                    <i class="fa-solid fa-gear"></i> SETTINGS
+                </h2>
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between glass-card p-3.5 rounded-2xl">
+                        <span class="font-semibold">Үн жана Музыка (Audio)</span>
+                        <button onclick="UI.toggleSound()" id="settings-sound-btn" class="px-4 py-1.5 rounded-xl bg-cyan-500/30 border border-cyan-400 text-cyan-200 font-cyber text-xs cursor-pointer">ON</button>
+                    </div>
+                    <div class="flex items-center justify-between glass-card p-3.5 rounded-2xl">
+                        <span class="font-semibold">Камераны баштапкы абалга келтирүү</span>
+                        <button onclick="World3D.resetCamera(); UI.closeAllModals()" class="px-4 py-1.5 rounded-xl bg-purple-500/30 border border-purple-400 text-purple-200 font-cyber text-xs cursor-pointer">RESET</button>
+                    </div>
+                    <div class="flex items-center justify-between glass-card p-3.5 rounded-2xl border-red-500/30">
+                        <div>
+                            <div class="font-semibold text-red-300">Прогрессти өчүрүү</div>
+                            <div class="text-xs text-gray-400">Оюнду башынан баштоо</div>
+                        </div>
+                        <button onclick="Game.resetProgress()" class="px-4 py-1.5 rounded-xl bg-red-600/40 hover:bg-red-600 border border-red-400 text-white font-cyber text-xs cursor-pointer">WIPE</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Өзүнчө JavaScript файлын туташтыруу -->
+    <script src="script.js"></script>
+</body>
+</html>
